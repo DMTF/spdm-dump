@@ -1,6 +1,6 @@
 /**
  *  Copyright Notice:
- *  Copyright 2021-2022 DMTF. All rights reserved.
+ *  Copyright 2021-2026 DMTF. All rights reserved.
  *  License: BSD 3-Clause License. For full text see link: https://github.com/DMTF/spdm-dump/blob/main/LICENSE.md
  **/
 
@@ -2179,7 +2179,7 @@ void dump_spdm_measurements(const void *buffer, size_t buffer_size)
             signature_size = libspdm_get_asym_signature_size(m_spdm_base_asym_algo);
         }
         if (m_spdm_pqc_asym_algo != 0) {
-            signature_size = libspdm_get_asym_signature_size(m_spdm_pqc_asym_algo);
+            signature_size = libspdm_get_pqc_asym_signature_size(m_spdm_pqc_asym_algo);
         }
         message_size += signature_size;
         if (buffer_size < message_size) {
