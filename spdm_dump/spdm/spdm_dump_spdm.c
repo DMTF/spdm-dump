@@ -4140,9 +4140,19 @@ void dump_spdm_endpoint_info(const void *buffer, size_t buffer_size)
         ptr += SPDM_NONCE_SIZE;
         endpoint_info_size = *(uint32_t *)ptr;
         if (m_encapsulated) {
-            signature_size = libspdm_get_req_asym_signature_size(m_spdm_req_base_asym_alg);
+            if (m_spdm_req_base_asym_alg != 0) {
+                signature_size = libspdm_get_req_asym_signature_size(m_spdm_req_base_asym_alg);
+            }
+            if (m_spdm_req_pqc_asym_alg != 0) {
+                signature_size = libspdm_get_req_pqc_asym_signature_size(m_spdm_req_pqc_asym_alg);
+            }
         } else {
-            signature_size = libspdm_get_asym_signature_size(m_spdm_base_asym_algo);
+            if (m_spdm_base_asym_algo != 0) {
+                signature_size = libspdm_get_asym_signature_size(m_spdm_base_asym_algo);
+            }
+            if (m_spdm_pqc_asym_algo != 0) {
+                signature_size = libspdm_get_pqc_asym_signature_size(m_spdm_pqc_asym_algo);
+            }
         }
         message_size = sizeof(spdm_endpoint_info_response_t) + SPDM_NONCE_SIZE +
                        sizeof(uint32_t) + endpoint_info_size + signature_size;
