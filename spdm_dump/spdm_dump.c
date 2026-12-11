@@ -1,6 +1,6 @@
 /**
  *  Copyright Notice:
- *  Copyright 2021-2022 DMTF. All rights reserved.
+ *  Copyright 2021-2026 DMTF. All rights reserved.
  *  License: BSD 3-Clause License. For full text see link: https://github.com/DMTF/spdm-dump/blob/main/LICENSE.md
  **/
 
@@ -429,7 +429,7 @@ void process_args(int argc, char *argv[])
 
         if (strcmp(argv[0], "--kem_secret") == 0) {
             if (argc >= 2) {
-                if (dhe_key_input_count >= LIBSPDM_MAX_SESSION_COUNT) {
+                if (kem_key_input_count >= LIBSPDM_MAX_SESSION_COUNT) {
                     printf("too many kem key input \n");
                     print_usage();
                     exit(0);
