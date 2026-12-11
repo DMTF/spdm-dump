@@ -628,6 +628,31 @@ void dump_spdm_version(const void *buffer, size_t buffer_size)
     libspdm_append_message_a(m_spdm_context, buffer, message_size);
 }
 
+/* The size of the algorithm structure tables, which includes the extended algorithms of each
+ * table. Returns false if the tables do not fit in the buffer. */
+static bool dump_spdm_get_struct_tables_size(const void *tables, size_t table_count,
+                                             size_t buffer_size, size_t *tables_size)
+{
+    const uint8_t *table;
+    size_t index;
+    size_t size;
+
+    table = tables;
+    size = 0;
+    for (index = 0; index < table_count; index++) {
+        if (buffer_size < size + sizeof(spdm_negotiate_algorithms_common_struct_table_t)) {
+            return false;
+        }
+        size += sizeof(spdm_negotiate_algorithms_common_struct_table_t) +
+                sizeof(uint32_t) * (table[size + 1] & 0xF);
+    }
+    if (buffer_size < size) {
+        return false;
+    }
+    *tables_size = size;
+    return true;
+}
+
 /* Dump the optional SupportedAlgorithms block that GET_CAPABILITIES (request) and CAPABILITIES
  * (response) may carry in SPDM 1.3 and later (signaled by param1 BIT[0]). The block has the same
  * layout as the NEGOTIATE_ALGORITHMS body, including the 1.4 PqcAsym field and the per-type
@@ -640,6 +665,7 @@ void dump_spdm_supported_algorithms_block(uint8_t spdm_version,
     size_t needed;
     size_t index;
     uint8_t ext_alg_count;
+    size_t tables_size;
 
     if (block_size < sizeof(spdm_supported_algorithms_block_t)) {
         return;
@@ -647,9 +673,12 @@ void dump_spdm_supported_algorithms_block(uint8_t spdm_version,
     alg_block = block;
     needed = sizeof(spdm_supported_algorithms_block_t) +
              alg_block->ext_asym_count * sizeof(spdm_extended_algorithm_t) +
-             alg_block->ext_hash_count * sizeof(spdm_extended_algorithm_t) +
-             alg_block->param1 * sizeof(spdm_negotiate_algorithms_common_struct_table_t);
+             alg_block->ext_hash_count * sizeof(spdm_extended_algorithm_t);
     if (block_size < needed) {
+        return;
+    }
+    if (!dump_spdm_get_struct_tables_size((const uint8_t *)block + needed, alg_block->param1,
+                                          block_size - needed, &tables_size)) {
         return;
     }
 
@@ -921,6 +950,7 @@ void dump_spdm_negotiate_algorithms(const void *buffer, size_t buffer_size)
     size_t index;
     spdm_negotiate_algorithms_common_struct_table_t *struct_table;
     uint8_t ext_alg_count;
+    size_t tables_size;
 
     printf("SPDM_NEGOTIATE_ALGORITHMS ");
 
@@ -935,13 +965,18 @@ void dump_spdm_negotiate_algorithms(const void *buffer, size_t buffer_size)
         spdm_request->ext_asym_count *
         sizeof(spdm_extended_algorithm_t) +
         spdm_request->ext_hash_count *
-        sizeof(spdm_extended_algorithm_t) +
-        spdm_request->header.param1 *
-        sizeof(spdm_negotiate_algorithms_common_struct_table_t);
+        sizeof(spdm_extended_algorithm_t);
     if (buffer_size < message_size) {
         printf("\n");
         return;
     }
+    if (!dump_spdm_get_struct_tables_size((const uint8_t *)buffer + message_size,
+                                          spdm_request->header.param1,
+                                          buffer_size - message_size, &tables_size)) {
+        printf("\n");
+        return;
+    }
+    message_size += tables_size;
 
     m_multi_key_conn_rsp = false;
     if (spdm_request->header.spdm_version >= SPDM_MESSAGE_VERSION_13) {
@@ -1084,6 +1119,7 @@ void dump_spdm_algorithms(const void *buffer, size_t buffer_size)
     spdm_negotiate_algorithms_common_struct_table_t *struct_table;
     libspdm_data_parameter_t parameter;
     uint8_t ext_alg_count;
+    size_t tables_size;
 
     printf("SPDM_ALGORITHMS ");
 
@@ -1098,13 +1134,18 @@ void dump_spdm_algorithms(const void *buffer, size_t buffer_size)
         spdm_response->ext_asym_sel_count *
         sizeof(spdm_extended_algorithm_t) +
         spdm_response->ext_hash_sel_count *
-        sizeof(spdm_extended_algorithm_t) +
-        spdm_response->header.param1 *
-        sizeof(spdm_negotiate_algorithms_common_struct_table_t);
+        sizeof(spdm_extended_algorithm_t);
     if (buffer_size < message_size) {
         printf("\n");
         return;
     }
+    if (!dump_spdm_get_struct_tables_size((const uint8_t *)buffer + message_size,
+                                          spdm_response->header.param1,
+                                          buffer_size - message_size, &tables_size)) {
+        printf("\n");
+        return;
+    }
+    message_size += tables_size;
 
     m_multi_key_conn_req = false;
     if (spdm_response->header.spdm_version >= SPDM_MESSAGE_VERSION_13) {
